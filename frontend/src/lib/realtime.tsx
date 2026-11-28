@@ -28,6 +28,14 @@ export function TeamLive({ teamId, children }: { teamId: string; children: React
     let stopped = false
     let timer: ReturnType<typeof setTimeout> | undefined
     let ping: ReturnType<typeof setInterval> | undefined
+    let lastHeard = 0
+
+    const reconnect = () => {
+      clearInterval(ping)
+      setStatus("closed")
+      if (stopped) return
+      timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 10_000))
+    }
 
     const connect = () => {
       setStatus("connecting")
@@ -36,19 +44,33 @@ export function TeamLive({ teamId, children }: { teamId: string; children: React
         retry = 0
         setStatus("open")
         qc.invalidateQueries({ queryKey: ["team", teamId] })
-        ping = setInterval(() => ws?.readyState === WebSocket.OPEN && ws.send("ping"), 25_000)
+        lastHeard = Date.now()
+        // Heartbeat: the server answers each ping. After sleep or a network change a socket can die
+        // without a close event; if nothing comes back, drop it and reconnect (which refetches the team).
+        ping = setInterval(() => {
+          if (Date.now() - lastHeard > 25_000) {
+            const dead = ws!
+            dead.onclose = dead.onmessage = null
+            dead.close()
+            reconnect()
+          } else ws?.send("ping")
+        }, 10_000)
       }
       ws.onmessage = (ev) => {
+        lastHeard = Date.now()
+        if (ev.data === "pong") return
         try {
           const msg = JSON.parse(ev.data) as { type: string; topics: string[] }
           if (msg.type === "changed") msg.topics.forEach((tp) => qc.invalidateQueries({ queryKey: ["team", teamId, tp] }))
         } catch {}
       }
       ws.onclose = (ev) => {
-        clearInterval(ping)
-        setStatus("closed")
-        if (stopped || ev.code === 4403) return
-        timer = setTimeout(connect, Math.min(1000 * 2 ** retry++, 10_000))
+        if (ev.code === 4403) {
+          clearInterval(ping)
+          setStatus("closed")
+          return
+        }
+        reconnect()
       }
     }
     connect()

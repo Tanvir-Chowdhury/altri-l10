@@ -217,6 +217,8 @@ def test_meeting_records_issues_solved_and_todos_created(client, as_user):
 def test_websocket_requires_team_access(client):
     token = login(client, "u2")["Authorization"][7:]
     with client.websocket_connect(f"/api/teams/team_lead/ws?token={token}") as ws:
+        ws.send_text("ping")
+        assert ws.receive_text() == "pong"  # heartbeat the client uses to detect dead sockets
         client.post("/api/teams/team_lead/issues", json={"title": "ping"}, headers={"Authorization": f"Bearer {token}"})
         assert ws.receive_json() == {"type": "changed", "topics": ["issues"]}
     with pytest.raises(Exception):

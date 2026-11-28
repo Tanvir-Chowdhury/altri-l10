@@ -212,6 +212,8 @@ async def team_socket(websocket: WebSocket, team_id: str, token: str = Query(def
     await hub.connect(team_id, websocket)
     try:
         while True:
-            await websocket.receive_text()  # client pings keep proxies from idling out
+            # Answer pings so the client can tell a live socket from a silently dead one.
+            if await websocket.receive_text() == "ping":
+                await websocket.send_text("pong")
     except WebSocketDisconnect:
         hub.disconnect(team_id, websocket)

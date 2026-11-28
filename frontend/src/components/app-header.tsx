@@ -1,12 +1,12 @@
 "use client"
 
-import { Check, ChevronsUpDown, LogOut, Moon, Sun } from "lucide-react"
+import { Check, ChevronsUpDown, LogOut } from "lucide-react"
 import Link from "next/link"
 import { usePathname, useRouter } from "next/navigation"
-import { useTheme } from "next-themes"
 import type { ReactNode } from "react"
 
 import { Logo } from "@/components/logo"
+import { ThemeToggle } from "@/components/theme-toggle"
 import { Button } from "@/components/ui/button"
 import {
   DropdownMenu,
@@ -27,7 +27,6 @@ export function AppHeader({ teamId, children }: { teamId: string; children?: Rea
   const { me, signOut } = useSession()
   const router = useRouter()
   const pathname = usePathname()
-  const { resolvedTheme, setTheme } = useTheme()
   const live = useLiveStatus()
   const team = me?.teams.find((t) => t.id === teamId)
 
@@ -93,15 +92,7 @@ export function AppHeader({ teamId, children }: { teamId: string; children?: Rea
             </TooltipTrigger>
             <TooltipContent>{live === "open" ? "Changes sync instantly" : "Reconnecting; refreshing every 5s meanwhile"}</TooltipContent>
           </Tooltip>
-          <Button
-            variant="ghost"
-            size="icon"
-            aria-label="Toggle color theme"
-            onClick={() => setTheme(resolvedTheme === "dark" ? "light" : "dark")}
-          >
-            <Sun className="size-4 dark:hidden" aria-hidden />
-            <Moon className="hidden size-4 dark:block" aria-hidden />
-          </Button>
+          <ThemeToggle />
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <button aria-label="Account menu" className="rounded-full focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none">

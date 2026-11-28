@@ -170,8 +170,18 @@ function LiveMeeting({ meeting, serverNow, fetchedAt }: { meeting: Meeting; serv
                 {section.label}
               </h1>
               <p className="mt-1 max-w-xl text-[13px] text-muted-foreground">
-                {SECTION_HELP[meeting.section] ?? ""}
-                {isFacilitator && " You're facilitating: move the team on when ready."}
+                {over ? (
+                  <span className="text-danger">
+                    {isFacilitator
+                      ? `Time's up for this section. Sections don't move on by themselves: ${isLast ? "end the meeting" : `go to ${meeting.sections[idx + 1].label}`} when the team is ready.`
+                      : `Over time. Waiting for ${user(meeting.facilitator_id)?.name ?? "the facilitator"} to move on.`}
+                  </span>
+                ) : (
+                  <>
+                    {SECTION_HELP[meeting.section] ?? ""}
+                    {isFacilitator && " You're facilitating: move the team on when ready."}
+                  </>
+                )}
               </p>
             </div>
             <div className="ml-auto flex items-center gap-4">
