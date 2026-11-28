@@ -17,6 +17,13 @@ from .conftest import login
 MAKE_ISSUE = "/api/teams/team_lead/measurables/m3/scores/2026-11-02/issue"  # 4.5 vs 2-4: off track
 
 
+
+def test_sign_in_list_includes_each_users_teams(client):
+    users = {u["id"]: u for u in client.get("/api/auth/users").json()}
+    assert "team_lead" in [t["id"] for t in users["u2"]["teams"]]
+    assert all({"id", "name"} <= t.keys() for u in users.values() for t in u["teams"])
+
+
 # Authorization
 
 

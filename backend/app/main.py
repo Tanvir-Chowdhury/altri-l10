@@ -37,9 +37,14 @@ def health():
 
 @app.get("/api/auth/users", tags=["auth"])
 def users(db: Session = Depends(get_db)):
-    """Seeded users for the sign-in switcher."""
+    """Seeded users for the sign-in switcher, with the teams they belong to."""
+    teams: dict[str, list[dict]] = {}
+    for user_id, team_id, team_name in db.execute(
+        select(m.Membership.user_id, m.Team.id, m.Team.name).join(m.Team).order_by(m.Team.name)
+    ):
+        teams.setdefault(user_id, []).append({"id": team_id, "name": team_name})
     return [
-        {"id": u.id, "name": u.name, "email": u.email, "role": u.role}
+        {"id": u.id, "name": u.name, "email": u.email, "role": u.role, "teams": teams.get(u.id, [])}
         for u in db.scalars(select(m.User).order_by(m.User.id))
     ]
 

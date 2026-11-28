@@ -11,6 +11,11 @@ export interface User {
   role: Role
 }
 
+/** A sign-in option: a user plus the teams they belong to. */
+export interface LoginUser extends User {
+  teams: { id: string; name: string }[]
+}
+
 export interface Me {
   user: User
   teams: { id: string; name: string }[]
